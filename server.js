@@ -1,28 +1,23 @@
-// ระบบเปิดเคส Ticket - Node.js (ไม่ใช้ไลบรารีภายนอก)
-// เก็บข้อมูลที่ data/tickets.json  |  รัน: node server.js  |  เปิด http://localhost:3000
+// ระบบเปิดเคส Ticket - Node.js + MongoDB Atlas
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
+const { MongoClient } = require("mongodb");
 
 const PORT = process.env.PORT || 3000;
-const DATA = path.join(__dirname, "data", "tickets.json");
+const MONGO_URI = process.env.MONGO_URI;
 const INDEX = path.join(__dirname, "public", "index.html");
 const STATUS = ["open", "doing", "wait", "done"];
 const PRI = ["low", "high", "crit"];
 const TEXT = ["title", "name", "cat", "desc", "creator", "ch", "sa", "root", "resolved"];
 
-fs.mkdirSync(path.dirname(DATA), { recursive: true });
-let tickets = [];
-try { tickets = JSON.parse(fs.readFileSync(DATA, "utf8")); } catch {}
+let dbCol;
 
-function persist() {
-  fs.writeFileSync(DATA + ".tmp", JSON.stringify(tickets, null, 2));
-  fs.renameSync(DATA + ".tmp", DATA);
-}
-
-function nextNo() {
-  const n = tickets.reduce((m, t) => Math.max(m, parseInt(t.no.slice(3), 10) || 0), 0) + 1;
-  return "TK-" + String(n).padStart(4, "0");
+// ฟังก์ชันสร้างรหัส TK-0001 ถัดไปจากฐานข้อมูล
+async function nextNo() {
+  const last = await dbCol.find({}, { projection: { no: 1 } }).sort({ no: -1 }).limit(1).toArray();
+  const maxNum = last.length ? (parseInt(last[0].no.slice(3), 10) || 0) : 0;
+  return "TK-" + String(maxNum + 1).padStart(4, "0");
 }
 
 // คัดเฉพาะฟิลด์ที่อนุญาต และจำกัดความยาว
@@ -56,37 +51,70 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
       return res.end(fs.readFileSync(INDEX));
     }
-    if (url === "/api/tickets" && req.method === "GET") return send(res, 200, tickets);
+
+    if (url === "/api/tickets" && req.method === "GET") {
+      const tickets = await dbCol.find({}, { projection: { _id: 0 } }).sort({ created: 1 }).toArray();
+      return send(res, 200, tickets);
+    }
 
     if (url === "/api/tickets" && req.method === "POST") {
       const b = clean(await readBody(req));
       if (!b.title || !b.name || !b.desc || !b.creator) return send(res, 400, { error: "ข้อมูลไม่ครบ" });
       const now = Date.now();
-      const t = { status: "open", pri: "low", log: [{ t: now, m: "เปิดเคส" }], ...b, no: nextNo(), created: now, upd: now };
-      tickets.push(t);
-      persist();
+      const t = {
+        status: "open",
+        pri: "low",
+        log: [{ t: now, m: "เปิดเคส" }],
+        ...b,
+        no: await nextNo(),
+        created: now,
+        upd: now
+      };
+      await dbCol.insertOne(t);
+      delete t._id;
       return send(res, 201, t);
     }
 
     const m = url.match(/^\/api\/tickets\/(TK-\d+)$/);
     if (m) {
-      const i = tickets.findIndex(t => t.no === m[1]);
-      if (i < 0) return send(res, 404, { error: "ไม่พบเคส" });
+      const no = m[1];
       if (req.method === "PUT") {
-        tickets[i] = { ...tickets[i], ...clean(await readBody(req)), upd: Date.now() };
-        persist();
-        return send(res, 200, tickets[i]);
+        const updates = { ...clean(await readBody(req)), upd: Date.now() };
+        const result = await dbCol.findOneAndUpdate(
+          { no },
+          { $set: updates },
+          { returnDocument: "after", projection: { _id: 0 } }
+        );
+        if (!result) return send(res, 404, { error: "ไม่พบเคส" });
+        return send(res, 200, result);
       }
       if (req.method === "DELETE") {
-        tickets.splice(i, 1);
-        persist();
+        const result = await dbCol.deleteOne({ no });
+        if (result.deletedCount === 0) return send(res, 404, { error: "ไม่พบเคส" });
         return send(res, 200, { ok: true });
       }
     }
     send(res, 404, { error: "Not found" });
   } catch (e) {
+    console.error(e);
     send(res, 400, { error: "คำขอไม่ถูกต้อง" });
   }
 });
 
-server.listen(PORT, () => console.log("Ticket system running at http://localhost:" + PORT));
+// เชื่อมต่อ MongoDB ก่อนเปิดเซิร์ฟเวอร์
+async function start() {
+  if (!MONGO_URI) {
+    console.error("Error: ไม่พบตัวแปร MONGO_URI ใน Environment Variables");
+    process.exit(1);
+  }
+  const client = new MongoClient(MONGO_URI);
+  await client.connect();
+  dbCol = client.db("ticket_system").collection("tickets");
+  console.log("Connected to MongoDB Atlas!");
+  server.listen(PORT, () => console.log("Ticket system running on port " + PORT));
+}
+
+start().catch(err => {
+  console.error("Failed to start server:", err);
+  process.exit(1);
+});
