@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ระบบเปิดเคส Ticket</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#eef2f5;--panel:#fff;--ink:#16202a;--mute:#5d6b78;--line:#d8e0e7;--acc:#2f4fd1;--acc-ink:#fff;--s1:#2f4fd1;--s2:#b7791f;--s3:#7b4fb3;--s4:#2f855a;--p1:#6b7a88;--p2:#b7791f;--p3:#c53030;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10161c;--panel:#18212a;--ink:#e8eef3;--mute:#92a1af;--line:#2a3743;--acc:#7b94ff;--acc-ink:#0d1220;--s1:#7b94ff;--s2:#e0a947;--s3:#b894e8;--s4:#5fc08c;--p1:#92a1af;--p2:#e0a947;--p3:#f08080;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10161c;--panel:#18212a;--ink:#e8eef3;--mute:#92a1af;--line:#2a3743;--acc:#7b94ff;--acc-ink:#0d1220;--s1:#7b94ff;--s2:#e0a947;--s3:#b894e8;--s4:#5fc08c;--p1:#92a1af;--p2:#e0a947;--p3:#f08080;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Sarabun,"Noto Sans Thai",system-ui,sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+h1{font-size:1.5rem;margin:0;font-weight:700}
+h2{font-size:1.1rem;margin:0 0 12px}
+button,input,select,textarea{font:inherit;color:inherit}
+.btn{background:var(--acc);color:var(--acc-ink);border:0;border-radius:6px;padding:8px 16px;cursor:pointer;font-weight:500}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:transparent;color:var(--p3);border:1px solid var(--p3)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.stat{flex:1 1 120px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:6px;padding:10px 14px;cursor:pointer;text-align:left}
+.stat b{display:block;font-size:1.6rem;line-height:1.2}
+.stat span{color:var(--mute);font-size:.9rem}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.bar input,.bar select,.f input,.f select,.f textarea{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+.bar input{flex:2 1 200px;width:auto}.bar select{flex:1 1 130px;width:auto}
+.list{background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:1400px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:500;font-size:.9rem}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--bg)}
+.id{font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
+.wide{min-width:200px;max-width:280px;white-space:pre-wrap;overflow-wrap:anywhere}
+.tag{display:inline-block;padding:1px 10px;border-radius:99px;font-size:.85rem;border:1px solid var(--c);color:var(--c);white-space:nowrap}
+.empty{padding:32px;text-align:center;color:var(--mute)}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);padding:20px;width:min(560px,94vw);max-height:92vh;overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.f label{display:block;margin-bottom:12px;font-weight:500;font-size:.95rem}
+.f label>*:not(span){margin-top:4px;font-weight:400}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:480px){.row{grid-template-columns:1fr}}
+.acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px}
+.meta{color:var(--mute);font-size:.9rem;margin:0 0 12px}
+.desc{white-space:pre-wrap;background:var(--bg);border-radius:6px;padding:10px 12px;margin:0 0 16px}
+.log{list-style:none;padding:0;margin:0 0 12px}
+.log li{border-left:3px solid var(--line);padding:2px 0 2px 10px;margin-bottom:8px;font-size:.95rem}
+.log small{color:var(--mute);display:block}
+.err{color:var(--p3);font-size:.9rem;min-height:1.2em}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>ระบบเปิดเคส Ticket</h1>
+  <div style="display:flex;gap:8px">
+    <button class="btn ghost" id="theme" aria-label="สลับธีมสว่าง/มืด">ธีม</button>
+    <button class="btn" id="new">เปิดเคสใหม่</button>
+  </div>
+</header>
+<div class="stats" id="stats"></div>
+<div class="bar">
+  <input id="q" type="search" placeholder="ค้นหาเลขเคส หัวข้อ หรือชื่อผู้แจ้ง" aria-label="ค้นหา">
+  <select id="fs" aria-label="กรองสถานะ"></select>
+  <select id="fp" aria-label="กรองความสำคัญ"></select>
+</div>
+<div class="list"><table>
+  <thead><tr><th>Ticket Number</th><th>War Room</th><th>Channels</th><th>Requester</th><th>SA</th><th>Issue</th><th>Root</th><th>Resolved</th><th>Status</th><th>Priority</th><th>Created by</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table><div class="empty" id="empty" hidden>ยังไม่มีเคสที่ตรงกับเงื่อนไข กด “เปิดเคสใหม่” เพื่อเริ่มต้น</div></div>
+</div>
+
+<dialog id="dNew">
+  <h2>เปิดเคสใหม่</h2>
+  <div class="f" id="fNew">
+    <label><span>War Room *</span><select id="nTitle"></select></label>
+    <label id="lCh"><span>Channels</span><select id="nCh"></select></label>
+    <label><span>Requester *</span><input id="nName"></label>
+    <div class="row">
+      <label><span>Type</span><select id="nCat"></select></label>
+      <label><span>Priority</span><select id="nPri"></select></label>
+    </div>
+    <label><span>SA ที่ดูแล</span><select id="nSA"></select></label>
+    <label><span>Issue *</span><textarea id="nDesc" rows="5"></textarea></label>
+    <label><span>Root</span><textarea id="nRoot" rows="3"></textarea></label>
+    <label><span>Resolved</span><textarea id="nResolved" rows="3"></textarea></label>
+    <label><span>ชื่อผู้สร้างเคส *</span><select id="nCreator"></select></label>
+    <div class="err" id="nErr" role="alert"></div>
+    <div class="acts"><button class="btn ghost" id="nCancel">ยกเลิก</button><button class="btn" id="nSave">บันทึกเคส</button></div>
+  </div>
+</dialog>
+
+<dialog id="dView">
+  <div id="vBody"></div>
+</dialog>
+
+<script>
+const STATUS={open:["เปิดเคส","var(--s1)"],doing:["กำลังดำเนินการ","var(--s2)"],wait:["รอข้อมูลเพิ่มเติม","var(--s3)"],done:["ปิดเคส","var(--s4)"]};
+const PRI={low:["Low","var(--p1)"],high:["High","var(--p2)"],crit:["Critical","var(--p3)"]};
+const CATS=["Enquire","Request","Incident"];
+const KEY="tickets-v1";
+const WR=["User","Alert Alarm"],SAL=["test","test2"],CRE=["Pinda C.(Yok)","Panassakorn d.(Gie)","Sasiwan s.(Fang)","Prakar P(Tan)"],CH=["myAIS","AI Chatbot","USSD","ROM","After Sales","EasyApp","IR","myChannel","VDO Store","IM","CIVR","IVR","Online Store","eBiz","mPay","eTopup","Online Tracking","Prebooking","ACQ","NLP","Alert Alarm"];
+const SAMAP={"myAIS":["Woraprat M. (Sagib)","Rujikorn T. (Frank)","Yosita B. (Eve)"],"AI Chatbot":["Woraprat M. (Sagib)","Yosita B. (Eve)","Nirattikan (Fhun)"],"USSD":["Yoswiroon M. (Neung)"],"ROM":["Dechawee H. (Gus)"],"After Sales":["Sarinyaporn N. (Ice)"],"EasyApp":["Wisit I. (Mo)","Sarinyaporn N. (Ice)"],"IR":["Panadda S. (Nadia)"],"myChannel":["Kittitus L. (Touch)","Swiss O. (Swiss)"],"VDO Store":["Dechawee H. (Gus)"],"IM":["Yosita B. (Eve)","Panadda S. (Nadia)"],"CIVR":["Sarinyaporn N. (Ice)"],"IVR":["Sarinyaporn N. (Ice)"],"Online Store":["Pongsatorn K (Pae)","Woraprat M. (Sagib)"],"eBiz":["Woraprat M. (Sagib)","Panadda S. (Nadia)"],"mPay":["Yoswiroon M. (Neung)"],"eTopup":["Yoswiroon M. (Neung)"],"Online Tracking":["Yoswiroon M. (Neung)"],"Prebooking":["Yoswiroon M. (Neung)"],"ACQ":["Yoswiroon M. (Neung)"],"NLP":["Yoswiroon M. (Neung)"]};
+const saFor=c=>SAMAP[c]||[];
+const ol=a=>'<option value="">- ไม่ระบุ -</option>'+a.map(c=>`<option>${c}</option>`).join("");
+let T=[];
+
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=t=>new Date(t).toLocaleString("th-TH",{dateStyle:"medium",timeStyle:"short"});
+const load=async()=>{try{const r=await fetch("/api/tickets");if(!r.ok)throw 0;T=await r.json();render()}catch(e){}};
+const api=async(m,u,b)=>{try{const r=await fetch(u,{method:m,headers:{"Content-Type":"application/json"},body:b?JSON.stringify(b):undefined});if(!r.ok)throw 0}catch(e){alert("บันทึกไม่สำเร็จ กรุณาลองใหม่")}await load()};
+const opts=(o,all)=>(all?`<option value="">${all}</option>`:"")+Object.entries(o).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join("");
+$("fs").innerHTML=opts(STATUS,"ทุกสถานะ");$("fp").innerHTML=opts(PRI,"ทุก Priority");
+$("nPri").innerHTML=opts(PRI);$("nPri").value="low";
+$("nCat").innerHTML=CATS.map(c=>`<option>${c}</option>`).join("");
+$("nTitle").innerHTML='<option value="">- เลือก -</option>'+WR.map(c=>`<option>${c}</option>`).join("");$("nSA").innerHTML=ol([]);$("nCh").innerHTML=ol(CH);$("nCreator").innerHTML=ol(CRE);
+$("nCh").onchange=()=>{$("nSA").innerHTML=ol(saFor($("nCh").value))};
+$("nTitle").onchange=()=>{const a=$("nTitle").value==="Alert Alarm",was=$("lCh").style.display==="none";$("lCh").style.display=a?"none":"";if(a||was){$("nCh").value="";$("nSA").innerHTML=a?"<option>sorakrib</option>":ol([])}};
+
+function render(){
+  const q=$("q").value.trim().toLowerCase(),fs=$("fs").value,fp=$("fp").value;
+  $("stats").innerHTML=Object.entries(STATUS).map(([k,v])=>`<button class="stat" style="--c:${v[1]}" data-s="${k}"><b>${T.filter(t=>t.status===k).length}</b><span>${v[0]}</span></button>`).join("");
+  const list=T.filter(t=>(!fs||t.status===fs)&&(!fp||t.pri===fp)&&(!q||(t.no+t.title+t.name+(t.creator||"")).toLowerCase().includes(q))).sort((a,b)=>b.upd-a.upd);
+  $("rows").innerHTML=list.map(t=>`<tr data-id="${t.no}" tabindex="0"><td class="id">${t.no}</td><td>${esc(t.title)}</td><td>${esc(t.ch||"-")}</td><td>${esc(t.name)}</td><td>${esc(t.sa||"-")}</td><td class="wide">${esc(t.desc||"-")}</td><td class="wide">${esc(t.root||"-")}</td><td class="wide">${esc(t.resolved||"-")}</td><td><span class="tag" style="--c:${STATUS[t.status][1]}">${STATUS[t.status][0]}</span></td><td><span class="tag" style="--c:${PRI[t.pri][1]}">${PRI[t.pri][0]}</span></td><td>${esc(t.creator||"-")}</td></tr>`).join("");
+  $("empty").hidden=list.length>0;
+}
+function nextNo(){const n=T.reduce((m,t)=>Math.max(m,parseInt(t.no.slice(3),10)),0)+1;return"TK-"+String(n).padStart(4,"0")}
+
+$("new").onclick=()=>{["nTitle","nName","nDesc","nCreator","nRoot","nResolved"].forEach(i=>$(i).value="");$("lCh").style.display="";$("nCh").value="";$("nSA").innerHTML=ol([]);$("nErr").textContent="";$("dNew").showModal()};
+$("nCancel").onclick=()=>$("dNew").close();
+$("nSave").onclick=()=>{
+  const title=$("nTitle").value.trim(),name=$("nName").value.trim(),desc=$("nDesc").value.trim();
+  const creator=$("nCreator").value.trim();
+  if(!title||!name||!desc||!creator){$("nErr").textContent="กรุณาเลือก War Room และกรอก Requester ชื่อผู้สร้างเคส และ Issue ให้ครบ";return}
+  const now=Date.now();
+  api("POST","/api/tickets",{title,name,cat:$("nCat").value,pri:$("nPri").value,desc,creator,ch:$("nCh").value,sa:$("nSA").value,root:$("nRoot").value.trim(),resolved:$("nResolved").value.trim(),status:"open",created:now,upd:now,log:[{t:now,m:"เปิดเคส"}]});$("dNew").close();
+};
+
+function view(no){
+  const t=T.find(x=>x.no===no);if(!t)return;
+  $("vBody").innerHTML=`<h2>${t.no} · ${esc(t.title)}</h2>
+  <p class="meta">Requester ${esc(t.name)} · ${esc(t.cat)} · ${esc(t.ch||"-")}<br>ผู้สร้างเคส ${esc(t.creator||"-")} · เปิดเมื่อ ${fmt(t.created)}</p>
+  <p class="desc">${esc(t.desc)}</p>
+  <div class="f"><div class="row">
+    <label><span>สถานะ</span><select id="vS">${opts(STATUS)}</select></label>
+    <label><span>Priority</span><select id="vP">${opts(PRI)}</select></label></div>
+    <label><span>SA ที่ดูแล</span><select id="vA"></select></label>
+    <label><span>Root</span><textarea id="vR" rows="3"></textarea></label>
+    <label><span>Resolved</span><textarea id="vRes" rows="3"></textarea></label>
+    <label><span>เพิ่มบันทึก</span><textarea id="vN" rows="2" placeholder="เช่น ติดต่อผู้แจ้งแล้ว รอข้อมูลเพิ่ม"></textarea></label></div>
+  <ul class="log">${t.log.slice().reverse().map(l=>`<li><small>${fmt(l.t)}</small>${esc(l.m)}</li>`).join("")}</ul>
+  <div class="acts"><button class="btn danger" id="vDel">ลบเคส</button><button class="btn ghost" id="vClose">ปิดหน้าต่าง</button><button class="btn" id="vSave">บันทึกการเปลี่ยนแปลง</button></div>`;
+  $("vS").value=t.status;$("vP").value=t.pri;
+  const L=t.title==="Alert Alarm"?["sorakrib"]:saFor(t.ch);$("vA").innerHTML=ol(L.concat(t.sa&&!L.includes(t.sa)?[t.sa]:[]));$("vA").value=t.sa||"";$("vR").value=t.root||"";$("vRes").value=t.resolved||"";
+  $("vClose").onclick=()=>$("dView").close();
+  $("vDel").onclick=()=>{if(confirm("ลบเคส "+t.no+" ถาวร?")){api("DELETE","/api/tickets/"+t.no);$("dView").close()}};
+  $("vSave").onclick=()=>{
+    const now=Date.now(),note=$("vN").value.trim(),s=$("vS").value,p=$("vP").value;
+    if(s!==t.status)t.log.push({t:now,m:"เปลี่ยนสถานะเป็น "+STATUS[s][0]});
+    if(p!==t.pri)t.log.push({t:now,m:"เปลี่ยน Priority เป็น "+PRI[p][0]});
+    if(note)t.log.push({t:now,m:note});
+    
+    if($("vA").value!==(t.sa||""))t.log.push({t:now,m:"เปลี่ยน SA เป็น "+($("vA").value||"ไม่ระบุ")});
+    t.sa=$("vA").value;t.root=$("vR").value.trim();t.resolved=$("vRes").value.trim();
+    t.status=s;t.pri=p;t.upd=now;api("PUT","/api/tickets/"+t.no,t);$("dView").close();
+  };
+  $("dView").showModal();
+}
+$("rows").onclick=e=>{const r=e.target.closest("tr");if(r)view(r.dataset.id)};
+$("rows").onkeydown=e=>{if(e.key==="Enter"){const r=e.target.closest("tr");if(r)view(r.dataset.id)}};
+$("stats").onclick=e=>{const b=e.target.closest(".stat");if(b){$("fs").value=$("fs").value===b.dataset.s?"":b.dataset.s;render()}};
+["q","fs","fp"].forEach(i=>$(i).oninput=render);
+$("theme").onclick=()=>{const r=document.documentElement,d=getComputedStyle(r).colorScheme==="dark";r.dataset.theme=d?"light":"dark"};
+render();load();setInterval(load,15000);
+</script>
+</body>
+</html>
